@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/Leberkas-org/servus.akka/compare/v0.3.16...v0.4.0) (2026-12-16)
+
+
+### Features
+
+* **transport:** add lean TCP transport with reconnect ([4b93010](https://github.com/Leberkas-org/servus.akka/commit/4b9301063b65638024aaf4c7164e2ae62080dfc1))
+
+
+### Bug Fixes
+
+* **docs:** pin esbuild for likec4 and build docs on Node 24 ([1b63822](https://github.com/Leberkas-org/servus.akka/commit/1b63822a194f64f13b48780251fd0bdc58f97f2b))
+
 ## [0.3.16](https://github.com/Leberkas-org/servus.akka/compare/v0.3.15...v0.3.16) (2026-11-10)
 
 
