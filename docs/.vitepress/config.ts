@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitepress'
+import { withLikeC4 } from '@leberkas-org/vitepress-likec4'
 
-export default defineConfig({
+export default withLikeC4({ likec4: { source: './likec4' } }, defineConfig({
   title: 'Servus.Akka',
   description: 'Akka.NET quality-of-life extension library',
   lang: 'en-US',
@@ -36,6 +37,12 @@ export default defineConfig({
             items: [
               { text: 'Diagnostics', link: '/modules/diagnostics/' },
               { text: 'Messaging', link: '/modules/messaging/' }
+            ]
+          },
+          {
+            text: 'Networking',
+            items: [
+              { text: 'Transport', link: '/modules/transport/' }
             ]
           }
         ]
@@ -100,6 +107,17 @@ export default defineConfig({
           ]
         },
         {
+          text: 'Transport',
+          collapsed: true,
+          items: [
+            { text: 'Overview', link: '/modules/transport/' },
+            { text: 'Messages', link: '/modules/transport/messages' },
+            { text: 'TCP Transport', link: '/modules/transport/tcp' },
+            { text: 'Reconnect', link: '/modules/transport/reconnect' },
+            { text: 'Testing', link: '/modules/transport/testing' }
+          ]
+        },
+        {
           text: 'Startup',
           collapsed: true,
           items: [
@@ -122,4 +140,4 @@ export default defineConfig({
       linkText: 'Zruck zur Startseitn'
     }
   }
-})
+}))

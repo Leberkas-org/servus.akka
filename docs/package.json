@@ -13,6 +13,8 @@
     "@fontsource/fraunces": "^5.2.9",
     "@fontsource/inter": "^5.2.8",
     "@fontsource/vollkorn": "^5.2.10",
+    "@leberkas-org/vitepress-likec4": "^1.0.0",
+    "likec4": "^1.62.0",
     "vitepress": "^1.6.4"
   }
 }

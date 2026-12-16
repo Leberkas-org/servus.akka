@@ -266,6 +266,7 @@ node_modules/
 # VitePress
 docs/.vitepress/dist/
 docs/.vitepress/cache/
+docs/public/likec4-views.js
 
 # Visual Studio 6 build log
 *.plg

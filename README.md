@@ -62,6 +62,13 @@ var a = Host.Services.GetService<IActorRef<ResolvingTestActor>>();
         a.Tell("hello");
 ```
 
+### TCP transport with the connection lifecycle in the stream
+```csharp
+var transport = ReconnectingTransport.Wrap(new TcpTransport(system), new ReconnectOptions());
+// send ConnectTransport / TransportData / DisconnectTransport into transport.Create(),
+// receive TransportConnected / TransportData / TransportDisconnected / TransportError / TransportReconnecting
+```
+
 ## Contributing
 
 Contributions are welcome! This library grows with the community's needs.

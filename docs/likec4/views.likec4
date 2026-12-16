@@ -1,0 +1,97 @@
+views {
+
+  view transportOverview {
+    title "Where the transport sits"
+    include
+      app,
+      transport.reconnect,
+      transport.tcp,
+      remote
+    include
+      app -> transport.reconnect with {
+        head normal
+        tail normal
+      },
+      transport.reconnect -> transport.tcp with {
+        head normal
+        tail normal
+      },
+      transport.tcp -> remote with {
+        head normal
+        tail normal
+      }
+    style * {
+      size sm
+    }
+    autoLayout TopBottom 40 40
+  }
+
+  view tcpTransport of transport.tcp {
+    title "Inside TcpTransport"
+    include
+      *,
+      transport.reconnect,
+      remote
+    autoLayout TopBottom
+  }
+
+  view reconnectingTransport of transport.reconnect {
+    title "Inside ReconnectingTransport"
+    include
+      *,
+      codec,
+      transport.tcp
+    autoLayout LeftRight
+  }
+
+  dynamic view connectAndSend {
+    variant sequence
+    title "Connect, send, receive"
+
+    app -> transport.tcp "ConnectTransport(host, port)"
+    transport.tcp -> remote "opens TCP connection"
+    transport.tcp -> app "TransportConnected(local, remote)"
+    app -> transport.tcp "TransportData(bytes)"
+    transport.tcp -> remote "bytes"
+    remote -> transport.tcp "bytes"
+    transport.tcp -> app "TransportData(bytes)"
+    app -> transport.tcp "DisconnectTransport()"
+    transport.tcp -> app "TransportDisconnected(Graceful)"
+  }
+
+  dynamic view deviceRestart {
+    variant sequence
+    title "Device restarts while connected (with ReconnectingTransport)"
+
+    remote -> transport.tcp "closes connection"
+    transport.tcp -> transport.reconnect "TransportDisconnected(Transient)"
+    transport.reconnect -> app "TransportDisconnected(Transient)"
+    transport.reconnect -> app "TransportReconnecting(1, 0s)"
+    transport.reconnect -> transport.tcp "ConnectTransport (same options)"
+    transport.tcp -> transport.reconnect "TransportError(refused), TransportDisconnected(Error)"
+    transport.reconnect -> app "TransportError(refused), TransportDisconnected(Error)"
+    app -> transport.reconnect "TransportData(bytes), held"
+    transport.reconnect -> app "TransportReconnecting(2, 100ms)"
+    transport.reconnect -> transport.tcp "ConnectTransport after 100 ms"
+    transport.tcp -> remote "opens TCP connection"
+    transport.tcp -> transport.reconnect "TransportConnected"
+    transport.reconnect -> app "TransportConnected"
+    transport.reconnect -> transport.tcp "held TransportData (replayed)"
+    transport.tcp -> remote "bytes"
+  }
+
+  dynamic view giveUp {
+    variant sequence
+    title "Device stays down (MaxAttempts = 3)"
+
+    transport.tcp -> transport.reconnect "TransportDisconnected(Transient)"
+    transport.reconnect -> transport.tcp "attempt 1"
+    transport.tcp -> transport.reconnect "TransportDisconnected(Error)"
+    transport.reconnect -> transport.tcp "attempt 2 after backoff"
+    transport.tcp -> transport.reconnect "TransportDisconnected(Error)"
+    transport.reconnect -> transport.tcp "attempt 3 after backoff"
+    transport.tcp -> transport.reconnect "TransportDisconnected(Error)"
+    transport.reconnect -> app "TransportError(ReconnectFailedException, fatal)"
+  }
+
+}

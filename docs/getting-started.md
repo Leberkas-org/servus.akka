@@ -48,6 +48,7 @@ builder.Services.AddAkka("servus", akka =>
 - [**Diagnostics**](./modules/diagnostics/) — trace-aware actor base class and traced messaging extensions.
 - [**Messaging**](./modules/messaging/) — envelope contracts used for traced messages.
 - [**Startup**](./modules/startup/) — setup containers for host and actor-system composition.
+- [**Transport**](./modules/transport/) — a small Akka.Streams TCP client transport with in-stream lifecycle messages and reconnect.
 
 ---
 

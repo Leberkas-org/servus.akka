@@ -69,9 +69,13 @@ The library SHALL expose a check that classifies an exception as normal teardown
 - **WHEN** the check is given an `ObjectDisposedException`
 - **THEN** it reports teardown, and for an `InvalidOperationException` it reports no teardown
 
-### Requirement: Fake transport for tests
-The library SHALL provide an in-memory transport with the same message contract whose peer side is scripted by the test: accept or refuse connects, push inbound data, observe outbound data and drop the connection with a chosen reason.
+### Requirement: Replaceable in tests
+Everything built on a transport, including the reconnecting transport, SHALL accept any implementation of the transport contract, so tests can substitute an in-memory peer. The package SHALL NOT ship test helpers.
 
-#### Scenario: Scripted drop
-- **WHEN** a test connects through the fake transport and then drops the connection with reason transient
-- **THEN** the code under test receives a connected message followed by a disconnected message with reason transient, without any socket being opened
+#### Scenario: Reconnect over an in-memory peer
+- **WHEN** a test wraps an in-memory transport with the reconnecting transport and the in-memory peer drops the connection with reason transient
+- **THEN** the test observes a disconnected message with reason transient followed by a reconnect attempt, without any socket being opened
+
+#### Scenario: No test code in the package
+- **WHEN** the package is built
+- **THEN** it contains no fake or other test-only types
