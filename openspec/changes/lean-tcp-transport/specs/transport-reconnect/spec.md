@@ -22,15 +22,15 @@ A reconnecting transport SHALL wrap any transport with the lifecycle contract. A
 - **THEN** no reconnect is attempted and the error is passed on
 
 ### Requirement: Backoff between attempts
-The first reconnect attempt SHALL start immediately. Each later attempt SHALL wait an exponentially growing delay from a configurable initial delay and multiplier, capped at a configurable maximum, with symmetric random jitter of a configurable fraction, and never less than 1 ms. The delay sequence SHALL be reproducible when given a seeded random source.
+The first reconnect attempt SHALL start immediately. Each later attempt SHALL wait an exponentially growing delay from a configurable initial delay and multiplier, capped at a configurable maximum, with random jitter of ±25 % that can be switched off. A jittered delay SHALL NOT exceed the maximum.
 
 #### Scenario: Growth and cap
-- **WHEN** initial delay is 100 ms, multiplier 2, maximum 1 s and jitter 0
+- **WHEN** initial delay is 100 ms, multiplier 2, maximum 1 s and jitter off
 - **THEN** the delays before attempts 2, 3, 4, 5 and 6 are 100, 200, 400, 800 and 1000 ms
 
 #### Scenario: Jitter bounds
-- **WHEN** jitter is 0.2 and the unjittered delay is 1 s
-- **THEN** every computed delay lies between 800 ms and 1200 ms
+- **WHEN** jitter is on, the unjittered delay is 1 s and the maximum is 10 s
+- **THEN** every computed delay lies between 750 ms and 1250 ms
 
 ### Requirement: Attempts are visible and can be limited
 The reconnecting transport SHALL emit a reconnecting message before each attempt carrying the attempt number and the delay. When an optional maximum number of attempts is reached without success it SHALL emit an error marked fatal and stop reconnecting.

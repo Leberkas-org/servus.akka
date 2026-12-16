@@ -1,0 +1,45 @@
+specification {
+
+  element external {
+    style {
+      shape person
+      color green
+    }
+  }
+
+  element device {
+    style {
+      shape rectangle
+      color green
+    }
+  }
+
+  element flow {
+    style {
+      shape rectangle
+      color indigo
+    }
+  }
+
+  element stage {
+    style {
+      shape rectangle
+      color sky
+    }
+  }
+
+  element part {
+    style {
+      shape rectangle
+      color slate
+    }
+  }
+
+  element socket {
+    style {
+      shape cylinder
+      color red
+    }
+  }
+
+}

@@ -1,0 +1,64 @@
+model {
+
+  app = external "Your code" {
+    description "Sends commands and handles the events that come back"
+  }
+
+  codec = flow "Protocol codec (optional)" {
+    description "Your BidiFlow: typed commands to bytes, bytes to typed events. Joined on top with codec.Join(transport.Create())"
+  }
+
+  remote = device "Device or server" {
+    description "Anything that speaks your protocol over TCP"
+  }
+
+  transport = flow "Transport flow" {
+    description "Flow<ITransportOutbound, ITransportInbound> from ITransportFactory.Create()"
+
+    reconnect = stage "ReconnectingTransport" {
+      description "Optional. Reconnects after an unplanned disconnect and holds data meanwhile"
+
+      held = part "Held data" {
+        description "TransportData sent while reconnecting. Replayed after TransportConnected (Replay) or discarded (Drop). Up to BufferSize"
+      }
+
+      retry = part "Retry timer" {
+        description "Waits Backoff delay before re-sending the last ConnectTransport. Gives up after MaxAttempts"
+      }
+    }
+
+    tcp = stage "TcpTransport" {
+      description "Owns the socket. One connection at a time"
+
+      resolve = part "Name resolution" {
+        description "Host to IP on every connect, IPv4 first. Unknown host is a fatal error"
+      }
+
+      connectTimer = part "Connect timeout" {
+        description "Ends the attempt with Timeout if not connected after ConnectTimeout"
+      }
+
+      connection = socket "Connection substream" {
+        description "One per connection: to-socket → TcpStream.OutgoingConnection → from-socket. Closes with IdleTimeout"
+      }
+    }
+  }
+
+  // each link carries both directions: commands toward the device, events back
+  app -> transport.reconnect "commands ⇄ events"
+  app -> codec "typed commands ⇄ typed events"
+  codec -> transport.reconnect "commands ⇄ events"
+  transport.reconnect -> transport.tcp "commands ⇄ events"
+  transport.tcp.connection -> remote "TCP"
+
+  // inside ReconnectingTransport
+  codec -> transport.reconnect.held "TransportData while disconnected"
+  transport.reconnect.held -> transport.tcp "replayed after TransportConnected"
+  transport.reconnect.retry -> transport.tcp "last ConnectTransport, after backoff"
+
+  // inside TcpTransport
+  transport.reconnect -> transport.tcp.resolve "ConnectTransport"
+  transport.tcp.resolve -> transport.tcp.connection "opens"
+  transport.tcp.resolve -> transport.tcp.connectTimer "starts"
+  transport.tcp.connectTimer -> transport.tcp.connection "ends the attempt with Timeout"
+}

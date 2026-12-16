@@ -13,7 +13,7 @@ Patchbay's three protocol libraries each run a `BidiFlow` codec joined to `TcpSt
 **Goals:**
 - A transport small enough to read in one sitting, built on Akka.Streams' own TCP support.
 - Same message names as `archive/transport` where the concepts overlap, so the two could converge later.
-- Everything Patchbay needs to stop owning sockets: lifecycle messages, reconnect, teardown classification, a fake for tests.
+- Everything Patchbay needs to stop owning sockets: lifecycle messages, reconnect, teardown classification, and a contract small enough to fake in tests.
 
 **Non-Goals:**
 - Throughput tuning, buffer pooling, zero-copy.
@@ -32,14 +32,14 @@ Patchbay's three protocol libraries each run a `BidiFlow` codec joined to `TcpSt
 
 **`TransportOptions`.** A record with `Host`, `Port`, `ConnectTimeout` (default 10 s) and optional `IdleTimeout`. One `TcpTransportOptions` subtype keeps room for other transports without adding them now.
 
-**Reconnect as a separate wrapper.** `ReconnectingTransport.Wrap(ITransportFactory inner, ReconnectOptions options)` returns another `ITransportFactory`, implemented as a `GraphStage` placed in front of the inner flow. It remembers the last `ConnectTransport`, schedules retries with a named stage timer, emits `TransportReconnecting` before each attempt and buffers `TransportData` while disconnected. `ReconnectOptions`: `InitialDelay` (100 ms), `MaxDelay` (30 s), `Multiplier` (2.0), `Jitter` (0.2), `MaxAttempts` (null = unlimited), `BufferSize` (64), `BufferPolicy` (`Replay` or `Drop`, default `Replay`), and an optional `Random` for reproducible tests.
-*Alternative:* bake reconnect into the TCP stage. Rejected so the fake transport and any later transport get the same behaviour and tests.
+**Reconnect as a separate wrapper.** `ReconnectingTransport.Wrap(ITransportFactory inner, ReconnectOptions options)` returns another `ITransportFactory`, implemented as a `GraphStage` placed in front of the inner flow. It remembers the last `ConnectTransport`, schedules retries with a named stage timer, emits `TransportReconnecting` before each attempt and buffers `TransportData` while disconnected. `ReconnectOptions`: `InitialDelay` (100 ms), `MaxDelay` (30 s), `Multiplier` (2.0), `Jitter` (on), `MaxAttempts` (null = unlimited), `BufferSize` (64), `BufferPolicy` (`Replay` or `Drop`, default `Replay`).
+*Alternative:* bake reconnect into the TCP stage. Rejected so a fake in tests and any later transport get the same behaviour.
 
-**`ReconnectBackoff.Compute`.** A public pure function with the same semantics as GaudiHTTP's (first retry immediate, exponential growth, cap, symmetric jitter, 1 ms floor), written fresh for this package and covered by its own tests.
+**Backoff from Servus.** The delay comes from `Servus.Resilience.Backoff` (Servus ≥ 0.35.0), which already implements exponential growth with a cap and ±25 % jitter. `ReconnectOptions.DelayBefore(attempt)` adds only the immediate first attempt. *Alternative:* an own `ReconnectBackoff` with adjustable jitter and a seedable `Random`. Rejected to keep one backoff implementation across the Servus packages; tests switch jitter off instead of seeding it.
 
 **Teardown check.** `TransportErrors.IsTeardown(Exception)` is public, so consumers apply the same rule. The TCP stage swallows teardown exceptions only after it was asked to disconnect; otherwise they become non-fatal errors.
 
-**Fake transport.** `FakeTransport` (namespace `Servus.Akka.Transport.Testing`, shipped in the main package so downstream test projects can use it) exposes a controller with `AcceptNextConnect()`, `RefuseNextConnect(Exception)`, `Push(ByteString)`, `Drop(DisconnectReason)` and a channel of outbound data. It implements `ITransportFactory`, so reconnect and higher layers are tested without sockets.
+**Fake transport in the test project.** No test code ships in the package. `FakeTransport` lives in `Servus.Akka.Tests` and exposes a controller with `AcceptNextConnect()`, `RefuseNextConnect(Exception)`, `Push(ByteString)`, `Drop(DisconnectReason)` and a channel of outbound data. It implements `ITransportFactory`, so the reconnect wrapper is tested without sockets. *Alternative:* ship it in the package (or a separate TestKit package) for downstream tests. Rejected: test code does not belong in a production library, and downstream projects such as Patchbay keep their own fake of this small contract in their test projects.
 
 **Packaging.** Same package and namespace root; add an explicit Akka.Streams reference with the same open-ended range style as the existing ones. Released as 0.4.0 by setting `"release-as": "0.4.0"` in `release-please-config.json` for that one release (the pre-major config would otherwise turn `feat` into a patch, and commits carry no footers), removed again afterwards.
 

@@ -11,7 +11,7 @@ Patchbay's protocol clients (Eiscp, Modbus, Midea) each wire their own `TcpStrea
 - A TCP implementation on Akka's `TcpStream` with connect timeout and optional idle timeout. Data is carried as `ByteString`; no buffer pooling.
 - A reusable reconnect stage: exponential backoff with jitter and a cap, optional attempt limit, a bounded buffer for data sent while disconnected that is replayed or dropped by policy.
 - A public check that tells normal teardown (cancellation, socket, IO, disposed) from real failures.
-- An in-memory fake transport for tests of code built on top.
+- Code on top of a transport depends only on the contract, so its tests can swap in an in-memory fake. The package ships no test code; the transport's own fake lives in the test project.
 - New package dependency on Akka.Streams.
 - Message and enum names follow the `archive/transport` contract so the two can converge later; types are new, not copied, and GaudiHTTP is unaffected.
 - Out of scope: TLS, QUIC, stream multiplexing, connection pooling, listeners (server side), merging `archive/transport`.
@@ -19,7 +19,7 @@ Patchbay's protocol clients (Eiscp, Modbus, Midea) each wire their own `TcpStrea
 ## Capabilities
 
 ### New Capabilities
-- `tcp-transport`: the transport message contract, the TCP implementation, teardown classification and the fake transport for tests.
+- `tcp-transport`: the transport message contract, the TCP implementation, teardown classification, and keeping the transport replaceable in tests.
 - `transport-reconnect`: automatic reconnection with backoff and handling of data sent while disconnected.
 
 ### Modified Capabilities
